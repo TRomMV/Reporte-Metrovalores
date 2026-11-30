@@ -15,25 +15,28 @@ from datetime import datetime
 app = Flask(__name__)
 
 
+from math import isfinite
+from pathlib import Path
 
-import pickle
-import pandas as pd
 
-# Cargar el modelo KNN
-model = pickle.load(open("data/Modelo_NC.pkl", "rb"))
-print("✅ Modelo KNN cargado:", type(model))
+ARCHIVO_MODELO_NC = Path(__file__).resolve().parent / "data" / "Modelo_NC.pkl"
 
-# Verificar parámetros del modelo
-if hasattr(model, "get_params"):
-    print("🔧 Parámetros del modelo:", model.get_params())
+TIPOS_NOTA = {
+    "iva_renta": "IVA/Renta",
+    "isd": "ISD",
+}
 
-# Probar predicciones con valores nominales variados
-valores_prueba = [1000, 5000, 10000, 20000, 50000, 100000, 500000, 1000000]
-print("\n🔍 Predicciones de prueba:")
-for valor in valores_prueba:
-    input_df = pd.DataFrame({'valor_nominal': [valor]})
-    pred = model.predict(input_df)[0]
-    print(f"Valor nominal: {valor:,.2f} → Precio estimado: {pred:.4f}")
+
+def cargar_modelos_nc():
+    with ARCHIVO_MODELO_NC.open("rb") as archivo:
+        contenido = pickle.load(archivo)
+
+    # El archivo nuevo contiene un cotizador por tipo de nota.
+    if isinstance(contenido, dict):
+        return contenido
+
+    # La versión anterior del aplicativo solo cotizaba ordinarias.
+    return {"iva_renta": contenido}
 
 
 # Ruta de los archivos CSV
@@ -473,16 +476,95 @@ def junta_de_accionistas_2025():
 def serve_data_file(filename):
     return send_from_directory('data', filename)
 
+def mostrar_cotizador_nc(cotizar=False):
+    datos = request.form if cotizar else request.args
+    tipo = datos.get("tipo_nota", "iva_renta")
+
+    contexto = {
+        "tipos_nota": TIPOS_NOTA,
+        "tipo_nota": tipo,
+        "fechas_cotizador": {},
+        "resultado": None,
+        "error": None,
+        "prediction_text": None,
+    }
+
+    def responder_error(mensaje, estado):
+        contexto["error"] = mensaje
+        # La plantilla actual muestra los mensajes mediante prediction_text.
+        contexto["prediction_text"] = mensaje
+        return render_template("notas_de_credito.html", **contexto), estado
+
+    if tipo not in TIPOS_NOTA:
+        return responder_error("Selecciona IVA/Renta o ISD para cotizar.", 400)
+
+    try:
+        modelos = cargar_modelos_nc()
+    except (OSError, EOFError, pickle.UnpicklingError):
+        app.logger.exception("No se pudo cargar el modelo de notas de crédito.")
+        return responder_error(
+            "El cotizador está temporalmente fuera de servicio.", 503
+        )
+
+    contexto["fechas_cotizador"] = {
+        clave: modelo.ultima_fecha.strftime("%d/%m/%Y")
+        for clave, modelo in modelos.items()
+        if clave in TIPOS_NOTA
+    }
+
+    if not cotizar:
+        return render_template("notas_de_credito.html", **contexto)
+
+    modelo = modelos.get(tipo)
+    if modelo is None:
+        return responder_error(
+            f"El cotizador de {TIPOS_NOTA[tipo]} todavía no está disponible.",
+            503,
+        )
+
+    try:
+        nominal = float(datos.get("Valor_Nominal", ""))
+    except ValueError:
+        return responder_error("Ingresa un monto válido en dólares.", 400)
+
+    if not isfinite(nominal) or nominal < 0.01:
+        return responder_error("El monto debe ser de al menos USD 0,01.", 400)
+
+    precio = float(modelo.predict([[nominal]])[0])
+    valor_bruto = nominal * (precio / 100)
+
+    if not isfinite(valor_bruto):
+        return responder_error("El monto excede el rango de cálculo.", 400)
+
+    fecha = contexto["fechas_cotizador"][tipo]
+    contexto["resultado"] = {
+        "valor_nominal": nominal,
+        "precio_estimado": precio,
+        "valor_bruto": valor_bruto,
+        "fecha_datos": fecha,
+    }
+
+    # Permite ver el resultado incluso con la plantilla anterior.
+    def formatear_numero(valor):
+        return f"{valor:,.2f}".translate(str.maketrans(",.", ".,"))
+
+    contexto["prediction_text"] = (
+        f"{TIPOS_NOTA[tipo]} · Precio estimado: {formatear_numero(precio)} %. "
+        f"Valor estimado antes de comisiones: USD {formatear_numero(valor_bruto)}. "
+        f"Datos de la BVQ hasta el {fecha}."
+    )
+
+    return render_template("notas_de_credito.html", **contexto)
+
+
 @app.route("/notas-de-credito")
 def notas_de_credito():
-    return render_template("notas_de_credito.html")  # Asegúrate de que el archivo HTML está en la carpeta `templates`
+    return mostrar_cotizador_nc()
+
 
 @app.route("/predict", methods=["POST"])
 def predict():
-    valor_nominal = float(request.form["Valor_Nominal"])
-    prediction = model.predict([[valor_nominal]])[0]
-    prediction_text = f"El precio estimado para una nota de crédito con valor nominal de ${valor_nominal:,.2f} es: {prediction:,.2f} %"
-    return render_template("notas_de_credito.html", prediction_text=prediction_text)
+    return mostrar_cotizador_nc(cotizar=True)
 
 
 @app.route('/update-data') 

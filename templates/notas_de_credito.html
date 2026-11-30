@@ -9,10 +9,10 @@
   .nc-controls { display: flex; gap: 10px; max-width: 530px; }
   .nc-controls input, .nc-controls button { box-sizing: border-box; padding: 12px 16px; border-radius: 7px; font: inherit; }
   .nc-controls input { flex: 1; min-width: 0; border: 1px solid #9eb2c1; }
-  .nc-controls button { background: #0069a8; color: white; border: 0; cursor: pointer; }
-  .nc-controls button:hover { background: #005487; }
+  .nc-controls button { background: #004080; color: white; border: 0; cursor: pointer; }
+  .nc-controls button:hover { background: #004080; }
   .nc-hint, .nc-period, .nc-note { color: #506778; font-size: .9rem; line-height: 1.5; }
-  .nc-result { margin: 20px 0; padding: 16px; border-left: 4px solid #0069a8; background: #edf6fb; border-radius: 6px; font-weight: 600; }
+  .nc-result { margin: 20px 0; padding: 16px; border-left: 4px solid #004080; background: #edf6fb; border-radius: 6px; font-weight: 600; }
   .nc details { margin-top: 24px; border: 1px solid #d6e1e9; border-radius: 8px; }
   .nc summary { padding: 14px; cursor: pointer; font-weight: 600; }
   .nc-period { display: block; margin-left: 18px; font-weight: 400; }
@@ -23,7 +23,18 @@
   .nc td { white-space: nowrap; }
   .nc th:first-child, .nc td:first-child { text-align: left; }
   .nc-note { margin: 20px 0 0; }
-  .nc-note a { color: #0069a8; }
+  .nc-note a { color: #004080; }
+
+  .nc-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .nc-tabs a { flex: 1; padding: 12px; border: 1px solid #004080; border-radius: 7px; text-align: center; text-decoration: none; color: #004080; font-weight: 600; }
+  .nc-tabs a[aria-current="page"] { background: #004080; color: white; }
+  .nc-cutoff { margin: 0 0 22px; }
+  .nc-result p { margin: 4px 0; }
+  .nc-result strong { display: block; font-size: 1.5rem; }
+  .nc-scroll p { margin: 8px 14px; }
+  .nc tfoot { font-weight: 700; }
+  .nc table[hidden] { display: none; }
+  .nc-error { color: #852020; }
 
   @media (max-width: 600px) {
     .nc { margin: 14px auto; }
@@ -37,55 +48,73 @@
 <main class="nc">
   <h1>Cotizador de notas de crédito</h1>
 
+  <nav class="nc-tabs" aria-label="Tipo de nota de crédito">
+    {% for clave, nombre in tipos_nota.items() %}
+      <a href="{{ url_for('notas_de_credito', tipo_nota=clave) }}"
+         {% if tipo_nota == clave %}aria-current="page"{% endif %}>{{ nombre }}</a>
+    {% endfor %}
+  </nav>
+
+  {% set fecha = fechas_cotizador.get(tipo_nota) %}
+  {% if fecha %}
+    <p class="nc-cutoff">Datos de la BVQ hasta el <strong>{{ fecha }}</strong><br>
+      <small>Última jornada con operaciones de {{ tipos_nota[tipo_nota] }} utilizada por el cotizador.</small>
+    </p>
+  {% endif %}
+
+  {% if error %}<p class="nc-error" role="alert">{{ error }}</p>{% endif %}
+  {% if fecha %}
   <form action="{{ url_for('predict') }}" method="post">
+    <input type="hidden" name="tipo_nota" value="{{ tipo_nota }}">
     <label for="Valor_Nominal">Valor nominal (USD)</label>
     <div class="nc-controls">
       <input id="Valor_Nominal" name="Valor_Nominal" type="number"
              min="0.01" step="any" inputmode="decimal" required
              placeholder="Ej. 50000" aria-describedby="nc-hint"
              value="{{ request.form.get('Valor_Nominal', '') }}">
-      <button type="submit">Estimar precio</button>
+      <button type="submit">Cotizar</button>
     </div>
     <p id="nc-hint" class="nc-hint">
       Ingresa el monto sin separador de miles. Para decimales, usa punto.
     </p>
   </form>
 
-  {% if prediction_text %}
-    <p class="nc-result" role="status">{{ prediction_text }}</p>
+  {% elif not error %}
+    <p role="status">La cotización para este tipo de nota está pendiente de actualización.</p>
   {% endif %}
 
-  <details>
+  {% macro numero(valor) -%}
+    {{- "{:,.2f}".format(valor).replace(",", "_").replace(".", ",").replace("_", ".") -}}
+  {%- endmacro %}
+  {% if resultado %}
+    <section class="nc-result" aria-label="Resultado de la cotización" role="status">
+      <p>Valor estimado antes de comisiones</p>
+      <strong>USD {{ numero(resultado.valor_bruto) }}</strong>
+      <p>{{ tipos_nota[tipo_nota] }} · Precio estimado {{ numero(resultado.precio_estimado) }} %</p>
+    </section>
+  {% endif %}
+
+  {% if tipo_nota in tipos_nota %}
+  <details id="nc-historico" data-tipo="{{ tipo_nota }}"
+           data-csv="{{ url_for('serve_data_file', filename='notas_credito_operaciones.csv') }}">
     <summary>
-      Resumen histórico por monto
-      <span class="nc-period">Del 26 de octubre al 19 de noviembre de 2026</span>
+      Resumen del último mes cerrado · {{ tipos_nota[tipo_nota] }}
+      <span class="nc-period"></span>
     </summary>
     <div class="nc-scroll">
-      <table aria-label="Negociaciones por rango nominal">
-        <thead>
-          <tr>
-            <th scope="col">Rango nominal (USD)</th>
-            <th scope="col">Precio promedio</th>
-            <th scope="col">Operaciones</th>
-            <th scope="col">% de operaciones</th>
-            <th scope="col">Nominal total (USD)</th>
-          </tr>
-        </thead>
-<tbody>
-  <tr><td>Hasta 5.000,00</td><td>97,25 %</td><td>290</td><td>38,46 %</td><td>521.106,53</td></tr>
-  <tr><td>5.000,01 – 10.000,00</td><td>97,56 %</td><td>88</td><td>11,67 %</td><td>640.974,71</td></tr>
-  <tr><td>10.000,01 – 20.000,00</td><td>97,49 %</td><td>95</td><td>12,60 %</td><td>1.344.252,46</td></tr>
-  <tr><td>20.000,01 – 40.000,00</td><td>97,56 %</td><td>74</td><td>9,81 %</td><td>2.057.228,00</td></tr>
-  <tr><td>40.000,01 – 80.000,00</td><td>97,74 %</td><td>68</td><td>9,02 %</td><td>3.744.924,35</td></tr>
-  <tr><td>80.000,01 – 160.000,00</td><td>97,89 %</td><td>52</td><td>6,90 %</td><td>5.833.317,73</td></tr>
-  <tr><td>160.000,01 – 320.000,00</td><td>97,89 %</td><td>28</td><td>3,71 %</td><td>6.350.889,95</td></tr>
-  <tr><td>320.000,01 – 640.000,00</td><td>98,10 %</td><td>29</td><td>3,85 %</td><td>12.823.071,61</td></tr>
-  <tr><td>640.000,01 – 1.280.000,00</td><td>98,10 %</td><td>14</td><td>1,86 %</td><td>11.809.826,95</td></tr>
-  <tr><td>1.280.000,01 – 20.000.000,00</td><td>98,26 %</td><td>16</td><td>2,12 %</td><td>38.563.094,94</td></tr>
-</tbody>
+      <p role="status" class="nc-hint"></p>
+      <noscript>Activa JavaScript para consultar el resumen mensual.</noscript>
+      <table hidden aria-label="Resumen mensual de {{ tipos_nota[tipo_nota] }}">
+        <thead><tr>
+          <th scope="col">Rango nominal (USD)</th><th scope="col">Precio ponderado</th>
+          <th scope="col">Operaciones</th><th scope="col">% de operaciones</th>
+          <th scope="col">Nominal total (USD)</th>
+        </tr></thead>
+        <tbody></tbody><tfoot></tfoot>
       </table>
     </div>
   </details>
+  {% endif %}
 
   <p class="nc-note">
     El precio estimado es referencial. Para consultar condiciones de negociación,
@@ -93,4 +122,122 @@
     o escribe a <a href="mailto:info@metrovalores.com.ec">info@metrovalores.com.ec</a>.
   </p>
 </main>
+<script>
+(() => {
+  const panel = document.querySelector("#nc-historico");
+  if (!panel) return;
+
+  const tipo = panel.dataset.tipo;
+  const titulo = {iva_renta: "NOTAS DE CREDITO", isd: "NOTAS DE CREDITO ISD"}[tipo];
+  const formato = new Intl.NumberFormat("es-EC", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const enteros = new Intl.NumberFormat("es-EC");
+  const limites = [5000, 10000, 20000, 40000, 80000, 160000, 320000, 640000, 1280000, 20000000];
+  const estado = panel.querySelector("[role=status]");
+  const tabla = panel.querySelector("table");
+
+  function mesCerrado(hoy) {
+    const partes = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/Guayaquil", year: "numeric", month: "numeric"
+    }).formatToParts(hoy);
+    const valor = tipo => Number(partes.find(p => p.type === tipo).value);
+    const inicio = new Date(Date.UTC(valor("year"), valor("month") - 2, 1));
+    const fin = new Date(Date.UTC(inicio.getUTCFullYear(), inicio.getUTCMonth() + 1, 0));
+    return [inicio.toISOString().slice(0, 10), fin.toISOString().slice(0, 10)];
+  }
+
+  // El CSV de la BVQ se consolida con separador de punto y coma.
+  // Se admiten comillas dobles, separadores y saltos dentro de campos citados.
+  function recorrerCSV(texto, procesar) {
+    let fila = [], campo = "", citado = false;
+    for (let i = 0; i < texto.length; i++) {
+      const c = texto[i];
+      if (c === '"') {
+        if (citado && texto[i + 1] === '"') { campo += '"'; i++; }
+        else citado = !citado;
+      } else if (!citado && c === ";") {
+        fila.push(campo); campo = "";
+      } else if (!citado && (c === "\n" || c === "\r")) {
+        if (c === "\r" && texto[i + 1] === "\n") i++;
+        fila.push(campo);
+        if (fila.length > 1 || campo) procesar(fila);
+        fila = []; campo = "";
+      } else campo += c;
+    }
+    if (citado) throw new Error("CSV incompleto");
+    if (fila.length || campo) { fila.push(campo); procesar(fila); }
+  }
+
+  function resumir(texto, titulo, inicio, fin) {
+    let columnas, primera = "", ultima = "";
+    const grupos = [...limites, Infinity].map(() => ({n: 0, nominal: 0, ponderado: 0}));
+    recorrerCSV(texto, fila => {
+      if (!columnas) {
+        columnas = ["fecha", "titulo", "valor_nominal", "precio"].map(c => fila.indexOf(c));
+        if (columnas.includes(-1)) throw new Error("Faltan columnas");
+        return;
+      }
+      const [iFecha, iTitulo, iNominal, iPrecio] = columnas;
+      const fecha = fila[iFecha];
+      if (!primera || fecha < primera) primera = fecha;
+      if (fecha > ultima) ultima = fecha;
+      if (fecha < inicio || fecha > fin || fila[iTitulo].trim().toUpperCase() !== titulo) return;
+      const nominal = Number(fila[iNominal]), precio = Number(fila[iPrecio]);
+      if (!(nominal > 0 && precio > 0 && Number.isFinite(nominal * precio))) throw new Error("Operación inválida");
+      const i = limites.findIndex(limite => nominal <= limite);
+      const grupo = grupos[i < 0 ? limites.length : i];
+      grupo.n++; grupo.nominal += nominal; grupo.ponderado += nominal * precio;
+    });
+    return {grupos, primera, ultima};
+  }
+
+  function agregarFila(seccion, celdas) {
+    const fila = seccion.insertRow();
+    for (const valor of celdas) fila.insertCell().textContent = valor;
+  }
+
+  const [inicio, fin] = mesCerrado(new Date());
+  const fechaEC = fecha => fecha.split("-").reverse().join("/");
+  panel.querySelector(".nc-period").textContent = "Período del resumen: " + fechaEC(inicio) + " al " + fechaEC(fin);
+  let ocupado = false, listo = false;
+  panel.addEventListener("toggle", async () => {
+    if (!panel.open || ocupado || listo) return;
+    ocupado = true;
+    estado.textContent = "Cargando operaciones del mes…";
+    try {
+      const respuesta = await fetch(panel.dataset.csv, {cache: "no-cache"});
+      if (!respuesta.ok) throw new Error("CSV no disponible");
+      const {grupos, primera, ultima} = resumir((await respuesta.text()).replace(/^\uFEFF/, ""), titulo, inicio, fin);
+      if (!primera || primera > fin || ultima < inicio) {
+        estado.textContent = "El historial disponible no cubre este mes.";
+        return;
+      }
+      const total = grupos.reduce((s, g) => s + g.n, 0);
+      const cobertura = ultima < fin ? " Última negociación registrada en el archivo BVQ: " + fechaEC(ultima) + "." : "";
+      if (!total) {
+        estado.textContent = "Sin operaciones de este tipo en el período disponible." + cobertura;
+        listo = true; return;
+      }
+      const cuerpo = tabla.tBodies[0];
+      cuerpo.replaceChildren();
+      grupos.forEach((g, i) => {
+        if (!g.n) return;
+        let rango = "Hasta " + formato.format(limites[0]);
+        if (i === limites.length) rango = "Más de " + formato.format(limites[i - 1]);
+        else if (i > 0) rango = formato.format(limites[i - 1] + 0.01) + " – " + formato.format(limites[i]);
+        agregarFila(cuerpo, [rango, formato.format(g.ponderado / g.nominal) + " %",
+          enteros.format(g.n), formato.format(100 * g.n / total) + " %", formato.format(g.nominal)]);
+      });
+      const nominal = grupos.reduce((s, g) => s + g.nominal, 0);
+      const ponderado = grupos.reduce((s, g) => s + g.ponderado, 0);
+      agregarFila(tabla.tFoot, ["Total", formato.format(ponderado / nominal) + " %",
+        enteros.format(total), "100,00 %", formato.format(nominal)]);
+      estado.textContent = "Precio promedio ponderado por valor nominal. Se muestran los rangos con operaciones." + cobertura;
+      tabla.hidden = false; listo = true;
+    } catch {
+      estado.textContent = "No se pudo cargar el resumen. Cierra este cuadro y vuelve a abrirlo para reintentar.";
+    } finally { ocupado = false; }
+  });
+})();
+</script>
+
 {% endblock content %}

@@ -70,17 +70,20 @@ def reentrenar():
     columnas = ["fecha", "titulo", "valor_nominal", "precio"]
     datos = pd.read_csv(CSV, sep=";", usecols=columnas)
 
-    ordinarias = datos["titulo"].str.strip().str.upper().eq("NOTAS DE CREDITO")
-    datos = datos.loc[ordinarias].copy()
-
-    if datos.empty:
-        raise ValueError("El CSV no contiene notas de crédito ordinarias.")
+    titulos = {
+        "iva_renta": "NOTAS DE CREDITO",
+        "isd": "NOTAS DE CREDITO ISD",
+    }
+    datos["titulo"] = datos["titulo"].str.strip().str.upper()
+    datos = datos.loc[datos["titulo"].isin(titulos.values())].copy()
 
     datos["fecha"] = pd.to_datetime(
         datos["fecha"], format="ISO8601", errors="raise"
     ).dt.normalize()
 
-    montos = datos[["valor_nominal", "precio"]].apply(pd.to_numeric, errors="raise")
+    montos = datos[["valor_nominal", "precio"]].apply(
+        pd.to_numeric, errors="raise"
+    )
     if (
         datos["fecha"].isna().any()
         or not np.isfinite(montos).all().all()
@@ -89,23 +92,33 @@ def reentrenar():
         raise ValueError("Hay fechas, nominales o precios inválidos en el CSV.")
 
     datos[["valor_nominal", "precio"]] = montos
-    modelo = CotizadorNC(datos)
 
+    modelos = {}
+    for tipo, titulo in titulos.items():
+        operaciones = datos.loc[datos["titulo"] == titulo]
+
+        if operaciones.empty:
+            raise ValueError(f"Faltan operaciones de {titulo} en el CSV.")
+
+        modelos[tipo] = CotizadorNC(operaciones)
+
+    # Reemplazar el archivo anterior solo cuando ambos modelos estén listos.
     with NamedTemporaryFile(dir=DATA, suffix=".tmp", delete=False) as archivo:
         temporal = Path(archivo.name)
 
     try:
         with temporal.open("wb") as archivo:
-            pickle.dump(modelo, archivo, protocol=pickle.HIGHEST_PROTOCOL)
+            pickle.dump(modelos, archivo, protocol=pickle.HIGHEST_PROTOCOL)
         os.replace(temporal, PKL)
     finally:
         temporal.unlink(missing_ok=True)
 
-    print(f"Modelo guardado: {PKL.name} | Última jornada: {modelo.ultima_fecha}")
+    for tipo, modelo in modelos.items():
+        print(f"{tipo}: datos BVQ hasta {modelo.ultima_fecha:%d/%m/%Y}")
 
 
 if __name__ == "__main__":
-    # Flask podrá localizar la clase al cargar el modelo guardado.
+    # Guardar la clase con su nombre de módulo para que Flask pueda cargarla.
     from reentrenar_modelo import reentrenar as ejecutar
 
     ejecutar()
