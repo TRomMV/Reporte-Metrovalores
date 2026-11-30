@@ -300,6 +300,14 @@
       overflow-wrap: anywhere;
     }
   }
+
+  /* El resumen mensual se consulta en escritorio. */
+  @media (max-width: 768px),
+         (orientation: landscape) and (max-height: 600px) and (hover: none) and (pointer: coarse) {
+    #nc-historico {
+      display: none;
+    }
+  }
 </style>
 {% endblock %}
 
