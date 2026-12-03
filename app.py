@@ -11,6 +11,7 @@ import subprocess
 from data_processing import procesar_datos_empresa
 from data.resumen_dividendos import obtener_resumen_dividendos
 from datetime import datetime
+from pathlib import Path
 
 app = Flask(__name__)
 
@@ -18,6 +19,8 @@ app = Flask(__name__)
 from math import isfinite
 from pathlib import Path
 
+from decimal import Decimal, DecimalException, ROUND_HALF_UP
+from comisiones_nc import calcular_comisiones
 
 ARCHIVO_MODELO_NC = Path(__file__).resolve().parent / "data" / "Modelo_NC.pkl"
 
@@ -543,6 +546,32 @@ def mostrar_cotizador_nc(cotizar=False):
         "valor_bruto": valor_bruto,
         "fecha_datos": fecha,
     }
+
+    resultado = contexto["resultado"]
+    resultado["comisiones"] = None
+    resultado["valor_neto_estimado"] = None
+    resultado["aviso_comision"] = None
+
+    try:
+        cargos = calcular_comisiones(datos["Valor_Nominal"])
+    except (OSError, KeyError, ValueError, DecimalException):
+        app.logger.exception("No se pudo leer el tarifario de notas de crédito.")
+        resultado["aviso_comision"] = (
+            "El tarifario está temporalmente fuera de servicio."
+        )
+    else:
+        if cargos is None:
+            resultado["aviso_comision"] = (
+                "Comisión por confirmar para este monto."
+            )
+        else:
+            bruto_usd = Decimal(str(valor_bruto)).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
+            resultado["valor_bruto"] = bruto_usd
+            resultado["comisiones"] = cargos
+            resultado["valor_neto_estimado"] = bruto_usd - cargos["total"]
+
 
     # Permite ver el resultado incluso con la plantilla anterior.
     def formatear_numero(valor):

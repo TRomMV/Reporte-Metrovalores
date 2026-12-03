@@ -88,6 +88,25 @@
     line-height: 1.5;
   }
 
+  .nc-persona {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 530px;
+    min-height: 48px;
+    padding: 10px 12px;
+    margin-bottom: 16px;
+    font: inherit;
+    font-size: 1rem;
+    background: white;
+    color: #153653;
+    border: 1px solid #9eb2c1;
+    border-radius: 7px;
+  }
+  .nc-desglose { margin: 12px 0 0; font-weight: normal; }
+  .nc-desglose div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; padding: 5px 0; }
+  .nc-desglose dd { margin: 0 0 0 auto; font-variant-numeric: tabular-nums; }
+  .nc-result .nc-hint { font-weight: normal; margin-top: 8px; }
+
   .nc-result {
     margin: 20px 0;
     padding: 16px;
@@ -315,9 +334,11 @@
 <main class="nc">
   <h1>Cotizador de notas de crédito</h1>
 
+  {% set personas = {"natural": "Persona natural", "juridica": "Persona jurídica"} %}
+  {% set persona = request.form.get("tipo_persona", request.args.get("tipo_persona", "")) %}
   <nav class="nc-tabs" aria-label="Tipo de nota de crédito">
     {% for clave, nombre in tipos_nota.items() %}
-      <a href="{{ url_for('notas_de_credito', tipo_nota=clave) }}"
+      <a href="{{ url_for('notas_de_credito', tipo_nota=clave, tipo_persona=persona if persona in personas else none) }}"
          {% if tipo_nota == clave %}aria-current="page"{% endif %}>
         {{ nombre }}
       </a>
@@ -339,6 +360,13 @@
   {% if fecha %}
     <form action="{{ url_for('predict') }}" method="post">
       <input type="hidden" name="tipo_nota" value="{{ tipo_nota }}">
+      <label for="tipo_persona">Tipo de cliente</label>
+      <select id="tipo_persona" class="nc-persona" name="tipo_persona" required>
+        <option value="">Seleccione el tipo de persona</option>
+        {% for clave, nombre in personas.items() %}
+          <option value="{{ clave }}"{% if persona == clave %} selected{% endif %}>{{ nombre }}</option>
+        {% endfor %}
+      </select>
       <label for="Valor_Nominal">Valor nominal (USD)</label>
 
       <div class="nc-controls">
@@ -365,12 +393,23 @@
 
   {% if resultado %}
     <section class="nc-result" aria-label="Resultado de la cotización" role="status">
-      <p>Valor estimado antes de comisiones</p>
-      <strong>USD {{ numero(resultado.valor_bruto) }}</strong>
-      <p>
-        {{ tipos_nota[tipo_nota] }} · Precio estimado
-        {{ numero(resultado.precio_estimado) }} %
-      </p>
+      {% if resultado.comisiones is defined and resultado.comisiones is not none and resultado.valor_neto_estimado is defined and resultado.valor_neto_estimado is not none %}
+        <p>Valor neto estimado a recibir</p>
+        <strong>USD {{ numero(resultado.valor_neto_estimado) }}</strong>
+        <dl class="nc-desglose">
+          <div><dt>Valor antes de comisiones</dt><dd>USD {{ numero(resultado.valor_bruto) }}</dd></div>
+          <div><dt>Comisión casa de valores</dt><dd>USD {{ numero(resultado.comisiones.casa) }}</dd></div>
+          <div><dt>Comisión bolsa</dt><dd>USD {{ numero(resultado.comisiones.bolsa) }}</dd></div>
+          <div><dt>Total comisiones</dt><dd>USD {{ numero(resultado.comisiones.total) }}</dd></div>
+        </dl>
+        <p class="nc-hint">Estimación con la tabla general disponible. La comisión específica por tipo de cliente está pendiente de confirmación.</p>
+      {% else %}
+        <p>Valor estimado antes de comisiones</p>
+        <strong>USD {{ numero(resultado.valor_bruto) }}</strong>
+        <p class="nc-hint">{{ resultado.aviso_comision | default("Comisión por confirmar.", true) }}</p>
+      {% endif %}
+      <p>{{ tipos_nota[tipo_nota] }}{% if persona in personas %} · {{ personas[persona] }}{% endif %}
+        · Precio estimado {{ numero(resultado.precio_estimado) }} %</p>
     </section>
   {% endif %}
 
