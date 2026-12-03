@@ -402,11 +402,9 @@
           <div><dt>Comisión bolsa</dt><dd>USD {{ numero(resultado.comisiones.bolsa) }}</dd></div>
           <div><dt>Total comisiones</dt><dd>USD {{ numero(resultado.comisiones.total) }}</dd></div>
         </dl>
-        <p class="nc-hint">Estimación con la tabla general disponible. La comisión específica por tipo de cliente está pendiente de confirmación.</p>
       {% else %}
         <p>Valor estimado antes de comisiones</p>
         <strong>USD {{ numero(resultado.valor_bruto) }}</strong>
-        <p class="nc-hint">{{ resultado.aviso_comision | default("Comisión por confirmar.", true) }}</p>
       {% endif %}
       <p>{{ tipos_nota[tipo_nota] }}{% if persona in personas %} · {{ personas[persona] }}{% endif %}
         · Precio estimado {{ numero(resultado.precio_estimado) }} %</p>
