@@ -102,9 +102,6 @@
     border: 1px solid #9eb2c1;
     border-radius: 7px;
   }
-  .nc-desglose { margin: 12px 0 0; font-weight: normal; }
-  .nc-desglose div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; padding: 5px 0; }
-  .nc-desglose dd { margin: 0 0 0 auto; font-variant-numeric: tabular-nums; }
   .nc-result .nc-hint { font-weight: normal; margin-top: 8px; }
 
   .nc-result {
@@ -396,18 +393,12 @@
       {% if resultado.comisiones is defined and resultado.comisiones is not none and resultado.valor_neto_estimado is defined and resultado.valor_neto_estimado is not none %}
         <p>Valor neto estimado a recibir</p>
         <strong>USD {{ numero(resultado.valor_neto_estimado) }}</strong>
-        <dl class="nc-desglose">
-          <div><dt>Valor antes de comisiones</dt><dd>USD {{ numero(resultado.valor_bruto) }}</dd></div>
-          <div><dt>Comisión casa de valores</dt><dd>USD {{ numero(resultado.comisiones.casa) }}</dd></div>
-          <div><dt>Comisión bolsa</dt><dd>USD {{ numero(resultado.comisiones.bolsa) }}</dd></div>
-          <div><dt>Total comisiones</dt><dd>USD {{ numero(resultado.comisiones.total) }}</dd></div>
-        </dl>
       {% else %}
         <p>Valor estimado antes de comisiones</p>
         <strong>USD {{ numero(resultado.valor_bruto) }}</strong>
+        <p>{{ tipos_nota[tipo_nota] }}{% if persona in personas %} · {{ personas[persona] }}{% endif %}
+          · Precio estimado {{ numero(resultado.precio_estimado) }} %</p>
       {% endif %}
-      <p>{{ tipos_nota[tipo_nota] }}{% if persona in personas %} · {{ personas[persona] }}{% endif %}
-        · Precio estimado {{ numero(resultado.precio_estimado) }} %</p>
     </section>
   {% endif %}
 
