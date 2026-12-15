@@ -2,49 +2,7 @@
 
 {% block title %}Información Individual por Empresa - Metrovalores{% endblock %}
 
-{% block extra_css %}
-<style>
-    body {
-        background-color: #f5f5f5;
-    }
-    .seccion-empresas {
-        padding: 40px 20px;
-    }
-    .seccion-empresas h2 {
-        text-align: center;
-        font-size: 26px;
-        margin-bottom: 30px;
-    }
-    .grid-empresas {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 30px;
-    }
-    .empresa-logo {
-        width: 160px;
-        height: 160px;
-        background-color: white;
-        border: 1px solid #ddd;
-        border-radius: 10px;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.1);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        transition: transform 0.2s ease;
-    }
-    .empresa-logo:hover {
-        transform: scale(1.05);
-        box-shadow: 0 0 8px rgba(0,0,0,0.2);
-    }
-    .empresa-logo img {
-        max-width: 100%;
-        max-height: 100%;
-        object-fit: contain;
-        padding: 10px;
-    }
-</style>
-{% endblock %}
+
 
 {% block body_class %}azul-marino{% endblock %}
 
@@ -52,12 +10,12 @@
     <main>
         <div class="container">
 
-            <!-- Sector Financiero -->
+            <small>Renta variable</small><h1>Empresas</h1><input type="search" id="buscar" placeholder="Buscar por nombre" aria-label="Buscar por nombre"><p id="empty" hidden>Sin coincidencias. Prueba con otro nombre.</p>
             <section class="seccion-empresas">
                 <h2>Instituciones del Sector Financiero</h2>
                 <div class="grid-empresas">
                     {% for nombre in ['BANCO GUAYAQUIL S.A.', 'BANCO DE LA PRODUCCION S.A . PRODUBANCO', 'BANCO PICHINCHA C.A.', 'BANCO BOLIVARIANO C.A.', 'BANCO_DEL_AUSTRO', 'BOLSA DE VALORES DE GUAYAQUIL', 'BOLSA DE VALORES DE QUITO'] %}
-                        <a href="{{ url_for('show_company', company=nombre) }}" class="empresa-logo">
+                        <a href="{{ url_for('show_company', company=nombre.replace("_"," ")) }}" class="empresa-logo">
                             <img src="/static/img/Logos_nombres/{{ nombre }}.png" alt="{{ nombre }}">
                         </a>
                     {% endfor %}
@@ -69,7 +27,7 @@
                 <h2>Empresas del Sector Real</h2>
                 <div class="grid-empresas">
                     {% for nombre in ['CORPORACION FAVORITA C.A.', 'CERVECERIA NACIONAL CN S A', 'HOLCIM ECUADOR S.A.', 'SAN CARLOS SOC. AGR. IND.', 'BEVERAGE BRAND PATENTS SA', 'CONCLINA C A  CIA CONJU CLINICO NACIONAL', 'CONTINENTAL TIRE ANDINA S A', 'INDUSTRIAS ALES', 'INVERSANCARLOS', 'BRIKAPITAL SA', 'CRIDESA'] %}
-                        <a href="{{ url_for('show_company', company=nombre) }}" class="empresa-logo">
+                        <a href="{{ url_for('show_company', company=nombre.replace("_"," ")) }}" class="empresa-logo">
                             <img src="/static/img/Logos_nombres/{{ nombre }}.png" alt="{{ nombre }}">
                         </a>
                     {% endfor %}

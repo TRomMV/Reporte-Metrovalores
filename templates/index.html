@@ -1,52 +1,47 @@
-{% extends "base.html" %}
-
-{% block title %}Metrovalores - Inicio{% endblock %}
-
-{% block extra_css %}
-<style>
-    /* Estilos específicos para la optimización móvil del Index sin tocar la vista de PC */
-    @media screen and (max-width: 768px) {
-        /* Ajusta los botones de la página de inicio para que se apilen verticalmente en celulares */
-        .boton-container {
-            display: flex !important;
-            flex-direction: column !important;
-            align-items: center !important;
-            gap: 20px !important;
-            padding: 10px !important;
-        }
-        .boton-imagen {
-            width: 100% !important;
-            max-width: 280px !important;
-            height: auto !important;
-        }
-        .descargo-de-responsabilidad {
-            font-size: 0.85em !important;
-            margin: 30px 10px 10px 10px !important;
-            padding: 15px !important;
-        }
-    }
-</style>
-{% endblock %}
-
-{% block content %}
-    <!-- 🔷 MAIN -->
-    <main>
-        <div class="container">
-            <div class="boton-container">
-                <a href="/submenu_renta_variable">
-                    <img src="/static/img/botones/Renta_variable_boton.png" alt="Renta Variable" class="boton-imagen">
-                </a>
-                <a href="/notas-de-credito">
-                    <img src="/static/img/botones/Renta_fija_boton.png" alt="Notas de crédito" class="boton-imagen">
-                </a>
-            </div>
-        </div>
-    </main>
-
-    <script src="/static/js/scripts.js"></script>
-
-    <!-- 🔷 DESCARGO -->
-    <p class="descargo-de-responsabilidad">
+{% extends "base.html" %}{% from "_tools.html" import tools %}{% block content %}
+<main><section class="hero"><div class="wrap split"><div>
+<small>Mercado de valores · Ecuador</small>
+<h1>Acciones y notas <br>de crédito</h1>
+<p>Explora empresas ecuatorianas o estima cuánto recibirías por tu nota de crédito del SRI.</p>
+<div class="actions"><a class="cta" href="/notas-de-credito">Cotizar mi nota <b>→</b></a><a href="/informacion-individual-por-empresa">Explorar empresas</a></div></div>
+{% if fichas %}
+<section class="chart" aria-label="Cotizaciones por empresa">
+<div class="row"><label for="emisor"><small>Precio por acción</small></label>
+<a id="ver-ficha" href="{{ url_for('show_company',company=fichas[0].nombre) }}">Ver ficha →</a></div>
+<select id="emisor" aria-label="Seleccionar empresa" aria-controls="series">
+{% for f in fichas %}<option value="{{loop.index0}}" data-url="{{ url_for('show_company',company=f.nombre) }}">{{f.etiqueta}}</option>{% endfor %}
+</select>
+<div id="series" aria-live="polite">
+{% for ficha in fichas %}
+<div class="serie" {% if not loop.first %}hidden{% endif %}>
+<strong>USD {{ficha.precio}}</strong>
+<svg viewBox="0 0 498 124" role="img" aria-label="Precio histórico en dólares, entre {{ficha.bajo}} y {{ficha.alto}}">
+<defs><linearGradient id="grad{{loop.index}}" x2="0" y2="1"><stop stop-color="#76B5FF" stop-opacity=".38"/><stop offset="1" stop-color="#76B5FF" stop-opacity="0"/></linearGradient></defs>
+<path d="M0 10h445M0 60h445M0 110h445" stroke="#ffffff35" stroke-dasharray="4 4"/>
+<polygon points="0,122 {{ficha.serie}} 440,122" fill="url(#grad{{loop.index}})"/>
+<polyline points="{{ficha.serie}}" stroke="#92C5FF" stroke-width="2.6" stroke-linejoin="round" fill="none"/>
+<circle cx="440" cy="{{ficha.y}}" r="4" fill="#E0EFFF"/>
+<g fill="#bdd3eb" font-size="14"><text x="458" y="15">{{ficha.alto}}</text><text x="458" y="115">{{ficha.bajo}}</text></g></svg>
+<div class="row dates"><span>{{ficha.inicio}}</span><span>{{ficha.fin}}</span></div></div>
+{% endfor %}
+</div></section>
+<script>
+(() => {
+ const select = document.getElementById('emisor');
+ const series = document.querySelectorAll('#series .serie');
+ function actualizar() {
+   series.forEach((panel,i) => panel.hidden = i !== select.selectedIndex);
+   document.getElementById('ver-ficha').href = select.selectedOptions[0].dataset.url;
+ }
+ select.addEventListener('change', actualizar);
+ window.addEventListener('pageshow', actualizar);
+ actualizar();
+})();
+</script>
+{% endif %}
+</div></section>
+<section class="wrap access"><h2>Herramientas de inversión</h2>{{tools([0,1,3,2])}}
+<p class="legal">
         <strong>Descargo de responsabilidad:</strong> Este documento es únicamente con fines informativos. 
         La información contenida en el mismo se basa en las ofertas de inversión de Metrovalores Casa de Valores S.A., 
         así como en las ofertas proporcionadas por las casas de valores del Ecuador y las Bolsas de Valores de Quito y Guayaquil. 
@@ -56,5 +51,23 @@
         pueden fluctuar y/o ser afectados negativamente por las tasas de cambio, tasas de interés y otros factores. 
         Los rendimientos históricos no deben considerarse como una indicación o garantía de rendimientos futuros, y no se realiza ninguna representación o garantía, 
         ya sea expresa o implícita, con respecto a los rendimientos futuros. Queda prohibida la reproducción total o parcial de este informe sin la autorización expresa de Metrovalores Casa de Valores S.A.
-    </p>
+    </p></section></main>{% endblock %} 
+{% block extra_css %}
+<style>
+.hero .chart { position:relative; min-width:0 }
+.hero #emisor {
+ display:block; margin:14px 0; padding:5px 4px;
+ width:calc(100% - 133px); font:inherit; font-size:clamp(16px,1.45vw,21px);
+ font-weight:600; color:white; background:#ffffff08;
+ border:1px solid #ffffff40; border-radius:6px; cursor:pointer;
+}
+.hero #emisor option { color:#102e50; background:white }
+.hero #emisor:hover {border-color:#b8d4f2}
+.hero #ver-ficha:hover {text-decoration:underline}
+.hero .serie strong {position:absolute; top:68px; right:28px; margin:0}
+@media(max-width:1120px) {
+ .hero #emisor { width:100%;margin-bottom:6px }
+ .hero .serie strong {position:static;display:block;margin:0 0 8px}
+}
+</style>
 {% endblock %}

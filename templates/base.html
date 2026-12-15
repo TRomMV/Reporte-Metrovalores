@@ -1,102 +1,46 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Metrovalores{% endblock %}</title>
-    <link rel="stylesheet" href="/static/css/styles1.css">
-    <link rel="stylesheet" href="/static/css/styles2.css">
-    <link rel="icon" href="/static/img/Logo_pestaña.png" type="image/png">
-    
-    <!-- Estilos generales de adaptación móvil para toda la app -->
-    <style>
-        @media screen and (max-width: 768px) {
-            body {
-                width: 100% !important;
-                margin: 0 !important;
-                box-sizing: border-box;
-            }
-            /* Ocultar o adaptar menús complejos de PC si es necesario, 
-               aquí puedes mantener tus pestañas intactas en PC */
-        }
-    </style>
-    {% block extra_css %}{% endblock %}
-</head>
-<body class="azul-marino">
-
-    <!-- 🔷 HEADER COMPARTIDO -->
-    <header>
-        <div class="container">
-            <a href="/">
-                <img src="/static/img/Logo.png" alt="Metrovalores Logo">
-            </a>
-            <nav>
-                <ul class="nav">
-                    <li><a href="/">Inicio</a></li>
-
-                    <li class="submenu">
-                        <a href="/submenu_juntas_de_accionistas">Juntas de Accionistas ▾</a>
-                        <ul class="dropdown">
-                            <li><a href="/junta_de_accionistas_2024">Resultados 2024</a></li>
-                            <li><a href="/junta_de_accionistas_2025">Resultados 2025</a></li>
-                        </ul>
-                    </li>
-
-                    <li class="submenu">
-                        <a href="/submenu_renta_variable">Renta Variable ▾</a>
-                        <ul class="dropdown">
-                            <li><a href="/renta-variable">Informe Semanal de Renta Variable</a></li>
-                            <li><a href="/informacion-individual-por-empresa">Información Individual por Empresa</a></li>
-                            <li><a href="/calculadora-de-rendimientos">Calculadora de Rendimientos</a></li>
-                        </ul>
-                    </li>
-
-                    <li><a href="/notas-de-credito">Notas de Crédito</a></li>
-                </ul>
-            </nav>
+<!doctype html><html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Metrovalores{% endblock %}</title>
+<link rel="icon" href="/static/img/Logo_pestaña.png">
+{% block extra_css %}{% endblock %}
+<link rel="stylesheet" href="/static/css/portal.css?v=7">
+<script defer src="/static/js/portal.js?v=6"></script></head>
+<body class="mv {{request.endpoint}}">
+<header class="bar"><div class="wrap top">
+<a href="/" class="brand"><img src="/static/img/Logo.png" alt="Metrovalores · Inicio"></a>
+<button id="menu" aria-expanded="false" aria-controls="nav">Menú ☰</button>
+<nav id="nav">{% for url,title in [('/','Inicio'),('/submenu_renta_variable','Renta variable'),('/informacion-individual-por-empresa','Empresas'),('/submenu_juntas_de_accionistas','Juntas'),('/notas-de-credito','Notas de crédito')] %}
+<a href="{{url}}" {% if request.path==url or (title=='Empresas' and company) or (title=='Juntas' and request.path.startswith('/junta')) or (title=='Notas de crédito' and request.path=='/predict') or (title=='Renta variable' and request.path in ['/renta-variable','/calculadora-de-rendimientos']) %}aria-current="page"{% endif %}>{{title}}</a>{% endfor %}</nav>
+</div></header>
+{% block content %}{% endblock %}
+<dialog id="zoom"><button>Cerrar ×</button><img alt=""></dialog>
+<footer class="mv-footer">
+    <div class="wrap mv-footer-grid">
+        <div class="mv-office">
+            <img src="/static/img/Logo.png" width="180" alt="Metrovalores Casa de Valores S.A.">
+            <address>Av. República de El Salvador N34-229 y Moscú<br>Ed. San Salvador, piso 7 · Quito, Ecuador</address>
         </div>
-    </header>
-
-    <!-- CONTENIDO DINÁMICO DE CADA PÁGINA -->
-    {% block content %}
-    {% endblock %}
-
-    <!-- 🔷 FOOTER COMPARTIDO -->
-    <footer class="pie-de-pagina">
-        <div class="pie-informacion-redes">
-            <div class="pie-informacion">
-                <p>
-                    Dirección de la empresa: Av. República de El Salvador N34-229 y Moscú, 
-                    Ed. San Salvador, Piso 7. Quito, Ecuador.
-                </p>
-                <p>info@metrovalores.com.ec | (593 2) 2266 400 | (593) 96 260 3638</p>
-            </div>
-            <div class="pie-redes">
-                <a href="https://www.instagram.com/metrovalores/" target="_blank">
-                    <img src="/static/img/pie_de_pagina/instagram.jpg" alt="Instagram">
+        <section aria-label="Contacto">
+            <h2>Contacto</h2>
+            <span>info@metrovalores.com.ec</span>
+            <div class="mv-tel"><span>+593 2 2266 400</span><span>+593 96 260 3638</span></div>
+        </section>
+        <nav aria-label="Redes sociales">
+            <h2>Redes sociales</h2>
+            <div class="mv-social">
+                <a href="https://www.instagram.com/metrovalores/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.6" cy="6.6" r="1" fill="currentColor" stroke="none"/></svg>
                 </a>
-                <a href="https://www.facebook.com/metrovalores/" target="_blank">
-                    <img src="/static/img/pie_de_pagina/facebook.jpg" alt="Facebook">
+                <a href="https://www.facebook.com/metrovalores/" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M14 22v-9h3.1l.5-3.5H14V7.2c0-1 .4-1.8 1.9-1.8H18V2.2C17.5 2.1 16.3 2 15.1 2 12 2 10 3.9 10 7v2.5H7V13h3v9z"/></svg>
                 </a>
-                <a href="https://es.linkedin.com/company/metrovalores-casa-de-valores-s.a." target="_blank">
-                    <img src="/static/img/pie_de_pagina/linkedin.jpg" alt="LinkedIn">
+                <a href="https://es.linkedin.com/company/metrovalores-casa-de-valores-s.a." target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M3 9h4v12H3zm2-6a2.2 2.2 0 1 1 0 4.4A2.2 2.2 0 0 1 5 3zm5 6h3.7v1.7h.1c.5-1 1.8-2 3.6-2 3.8 0 4.6 2.4 4.6 5.7V21h-4v-5.9c0-1.4 0-3.2-2-3.2s-2.1 1.5-2.1 3.1v6H10z"/></svg>
                 </a>
             </div>
-        </div>
-        <hr class="linea-separadora">
-        <div class="pie-noticias">
-            <h3 class="titulo-noticias">NOTICIAS</h3>
-            <div class="noticias-enlaces">
-                <a href="https://www.bolsadequito.com/index.php/noticias-2" target="_blank">
-                    <img src="/static/img/pie_de_pagina/BVQ.jpg" alt="BVQ Noticias">
-                </a>
-                <a href="https://bvgnoticias.com/" target="_blank">
-                    <img src="/static/img/pie_de_pagina/BVG.jpg" alt="BVG Noticias">
-                </a>
-            </div>
-        </div>
-    </footer>
-
+        </nav>
+    </div>
+</footer>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

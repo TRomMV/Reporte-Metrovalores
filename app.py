@@ -103,7 +103,53 @@ def format_price(price):
 
 @app.route('/')
 def home():
-    return render_template('index.html')
+    # Mismos identificadores que en el directorio de empresas.
+    emisores = {
+        'CORPORACION FAVORITA C.A.': 'Corporación Favorita',
+        'BANCO BOLIVARIANO C.A.': 'Banco Bolivariano',
+        'BANCO DEL AUSTRO': 'Banco del Austro',
+        'BANCO GUAYAQUIL S.A.': 'Banco Guayaquil',
+        'BANCO PICHINCHA C.A.': 'Banco Pichincha',
+        'BEVERAGE BRAND PATENTS SA': 'Beverage Brand Patents',
+        'BOLSA DE VALORES DE GUAYAQUIL': 'Bolsa de Guayaquil',
+        'BOLSA DE VALORES DE QUITO': 'Bolsa de Quito',
+        'BRIKAPITAL SA': 'Brikapital',
+        'CERVECERIA NACIONAL CN S A': 'Cervecería Nacional',
+        'CONCLINA C A  CIA CONJU CLINICO NACIONAL': 'Conclina',
+        'CONTINENTAL TIRE ANDINA S A': 'Continental Tire Andina',
+        'CRIDESA': 'Cridesa',
+        'HOLCIM ECUADOR S.A.': 'Holcim Ecuador',
+        'INDUSTRIAS ALES': 'Industrias Ales',
+        'INVERSANCARLOS': 'Inversancarlos',
+        'BANCO DE LA PRODUCCION S.A . PRODUBANCO': 'Produbanco',
+        'SAN CARLOS SOC. AGR. IND.': 'San Carlos',
+    }
+    fichas = []
+    for nombre, etiqueta in emisores.items():
+        ficha = ficha_portada(nombre)
+        if ficha:
+            fichas.append(dict(ficha, nombre=nombre, etiqueta=etiqueta))
+    return render_template('index.html', fichas=fichas)
+
+
+def ficha_portada(nombre):
+    """Hasta 90 fechas de negociación por emisor."""
+    serie = df_empresas.loc[(df_empresas.EMISOR == nombre) & (df_empresas.PRECIO > 0), ['FECHA', 'PRECIO']].sort_values('FECHA')
+    serie = serie.drop_duplicates('FECHA', keep='last').tail(90)
+    ficha = None
+    if len(serie) > 1:
+        fechas, precios = serie.FECHA, serie.PRECIO
+        minimo, maximo = precios.min(), precios.max()
+        rango = maximo - minimo
+        puntos = []
+        for fecha, precio in zip(fechas, precios):
+            x = 440 * ((fecha - fechas.iloc[0]) / (fechas.iloc[-1] - fechas.iloc[0]))
+            y = 110 - 100 * (precio - minimo) / rango if rango else 60
+            puntos.append(f'{x:.2f},{y:.2f}')
+        ficha = dict(serie=' '.join(puntos), y=y, precio=f'{precios.iloc[-1]:.2f}'.replace('.', ','),
+                     inicio=fechas.iloc[0].strftime('%d/%m/%Y'), fin=fechas.iloc[-1].strftime('%d/%m/%Y'),
+                     bajo=f'{minimo:.2f}'.replace('.', ','), alto=f'{maximo:.2f}'.replace('.', ','))
+    return ficha
     
 
 @app.route('/empresa/<company>')
@@ -114,69 +160,43 @@ def show_company(company):
     if company_data.empty:
         return render_template('empresa.html', company=company, profile={}, max_quotes=[], min_quotes=[], graph="")
     
-    # Filtrar por precio de cierre
-    company_data_precio = company_data[company_data['PRECIO'].notnull()]
-
-    # Resamplear para mostrar barras de volumen cada 5 días
-    company_data_volumen = company_data.set_index('FECHA').resample('5D').sum().reset_index()
-
-    # Crear gráfico de precios con barras de volumen
+    # Un punto por emisor y jornada, ya consolidado en combine_data.py.
+    company_data_precio = company_data.sort_values('FECHA')
+    diario = company_data_precio
+    # Conservar las jornadas de volumen aun cuando su precio no sea válido.
+    company_data = diario.loc[diario.PRECIO > 0]
+    fechas_grafico = diario.FECHA.dt.strftime('%Y-%m-%d').tolist()
+    precios_grafico = [float(v) if v > 0 else None for v in diario.PRECIO]
+    # La ficha usa la misma serie consolidada del 05.2. Los controles y
+    # las escalas por intervalo están en static/js/portal.js.
     fig = go.Figure()
-
-    # Línea de precios
-    fig.add_trace(go.Scatter(x=company_data_precio['FECHA'], y=company_data_precio['PRECIO'], mode='lines', name='Precio', line=dict(color='blue')))
-    # Inicializar y2_range con un valor predeterminado
-    y2_range = [0, 100]
-
-    
-    if 'ACCIONES' in company_data.columns:
-        # Barras de volumen ajustadas según la empresa
-        max_acciones = obtener_escala_volumen(company)
-        y2_range = [0, max_acciones * 1.1]  # Ajustar el rango con un 10% más para mejorar la visibilidad
-        fig.add_trace(go.Bar(x=company_data_volumen['FECHA'], y=company_data_volumen['ACCIONES'], name='Volumen', yaxis='y2', marker=dict(color='rgba(255, 99, 71, 0.25)')))  # Color suavizado
-
-
-    # Configuración de la escala de tiempo
-    # Configuración de la escala de tiempo: Por defecto un año y medio (18 meses) hacia atrás desde la fecha final
-    fecha_fin = company_data_precio['FECHA'].max()
-    fecha_inicio_auto = fecha_fin - timedelta(days=547)
-
-    if company == "BANCO DEL AUSTRO":
-        fecha_inicio_auto = max(fecha_inicio_auto, datetime(2024, 1, 1))
-    elif company == "BEVERAGE BRAND PATENTS SA":
-        fecha_inicio_auto = max(fecha_inicio_auto, datetime(2021, 1, 1))
-
-
-
+    fig.add_trace(go.Scatter(
+        x=fechas_grafico, y=precios_grafico, connectgaps=False,
+        mode='lines', name='Precio', line=dict(color='#07549C', width=2.4),
+        hoverinfo='none'))
+    if 'VALOR EFECTIVO DIARIO' in diario.columns:
+        fig.add_trace(go.Bar(
+            x=fechas_grafico, y=diario['ACCIONES'].astype(int).tolist(),
+            yaxis='y2', name='Volumen diario', marker=dict(color='#70A9DF'),
+            customdata=diario[['VALOR EFECTIVO DIARIO', 'OPERACIONES']].values.tolist(),
+            hoverinfo='none'))
+    else:
+        fig.add_annotation(text='Ejecuta combine_data.py para consultar el volumen diario.',
+                           xref='paper', yref='paper', x=0, y=0.1, showarrow=False)
+    eje = dict(gridcolor='#E5ECF3', zeroline=False, fixedrange=True, nticks=5)
     fig.update_layout(
-        title=f'Precio y Volumen de {company}',
-        xaxis_title='Fecha',
-        yaxis_title='Precio',
-        yaxis2=dict(
-            title='Volumen',
-            overlaying='y',
-            side='right',
-            showgrid=False,
-            range=y2_range  # Aplicar el rango ajustado
-        ),
-        xaxis=dict(
-            range=[fecha_inicio_auto, fecha_fin]
-        ),
-        hovermode='x unified',
-        legend=dict(x=0, y=1.2),
-        barmode='overlay',
-        dragmode='pan'  # Permitir arrastrar el gráfico con el mouse
-    )
-
-    # Configuración del gráfico para habilitar el zoom con el scroll del mouse
-    config = dict(
-        scrollZoom=True,
-        displayModeBar=True,
-        modeBarButtonsToRemove=['zoom2d', 'select2d', 'lasso2d', 'zoomIn2d', 'zoomOut2d', 'autoScale2d', 'resetScale2d'],
-        displaylogo=False
-    )
-
-    graph = fig.to_html(full_html=False, config=config)
+        height=415, margin=dict(l=60,r=22,t=12,b=42),
+        plot_bgcolor='white', paper_bgcolor='white', showlegend=False,
+        font=dict(family='Segoe UI, Arial, sans-serif',size=12,color='#45617B'),
+        separators=',.', hovermode='x', hoverdistance=30, dragmode='pan',
+        xaxis=dict(type='date', showgrid=False, showspikes=True, spikemode='across',
+                   spikecolor='#7395B6',spikethickness=1,spikedash='dot',spikesnap='data'),
+        yaxis=dict(**eje, domain=[0.32,1], tickformat=',.2f',automargin=True),
+        yaxis2=dict(**eje, domain=[0,0.22], rangemode='tozero',tickformat='~s',automargin=True),
+        bargap=0.12)
+    config = dict(scrollZoom=True, responsive=True, displaylogo=False,
+                  displayModeBar=False, doubleClick=False)
+    graph = fig.to_html(full_html=False, config=config, div_id='serie-emisor')
     # Obtener la descripción y el sector de la empresa actual
     descripcion_empresa = obtener_descripcion_empresa(company)
     sector_empresa = obtener_sector_empresa(company)
@@ -477,6 +497,8 @@ def junta_de_accionistas_2025():
 
 @app.route('/data/<path:filename>')
 def serve_data_file(filename):
+    if filename != 'notas_credito_operaciones.csv':
+        return '', 404
     return send_from_directory('data', filename)
 
 def mostrar_cotizador_nc(cotizar=False):
@@ -596,12 +618,11 @@ def predict():
     return mostrar_cotizador_nc(cotizar=True)
 
 
-@app.route('/update-data') 
-def update_data(): 
-    os.system('python update_data.py') 
-    os.system('python combine_data.py') 
-    os.system('python actualizar_variacion.py') 
-    return "Data updated successfully!"
+@app.cli.command("actualizar-acciones")
+def actualizar_acciones_cli():
+    import sys
+    for script in ("update_data.py", "combine_data.py", "actualizar_variacion.py"):
+        subprocess.run([sys.executable, script], cwd=Path(__file__).resolve().parent, check=True)
 
 
 if __name__ == "__main__":

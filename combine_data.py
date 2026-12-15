@@ -1,3 +1,6 @@
+from decimal import Decimal
+from pathlib import Path
+from shutil import copy2
 import pandas as pd
 
 # Definir los nombres de las columnas esperados para todos los archivos
@@ -26,7 +29,7 @@ df_2026 = df_2026.loc[:, ~df_2026.columns.str.contains('^Unnamed')]
 def clean_data(df, date_column):
     df.columns = df.columns.str.strip().str.upper()  # Asegurarse de que las columnas estén en mayúsculas
     df[date_column] = pd.to_datetime(df[date_column], errors='coerce')
-    df = df.dropna(subset=[date_column])
+    df = df.dropna(subset=[date_column]).copy()
     df['PRECIO'] = df['PRECIO'].apply(lambda x: str(x).replace(',', '')).astype(float, errors='ignore')
     return df
 
@@ -77,16 +80,50 @@ if 'CRIDESA' not in empresas_interes:
 df_2025 = df_2025[df_2025['EMISOR'].isin(empresas_interes)]
 df_2026 = df_2026[df_2026['EMISOR'].isin(empresas_interes)]
 
-# Conservar solo el último registro de cada día
-df_2019_2024 = df_2019_2024.sort_values(by='FECHA').drop_duplicates(subset=['FECHA', 'EMISOR'], keep='last')
-df_2025 = df_2025.sort_values(by='FECHA').drop_duplicates(subset=['FECHA', 'EMISOR'], keep='last')
-df_2026 = df_2026.sort_values(by='FECHA').drop_duplicates(subset=['FECHA', 'EMISOR'], keep='last')
+def seleccionar_precio_diario(operaciones):
+    """Una operación por fecha y emisor. En empate gana la primera fila de origen."""
+    datos = operaciones.copy().reset_index(drop=True)
+    datos['FECHA'] = pd.to_datetime(datos['FECHA'], errors='raise').dt.normalize()
+    campos = ['VALOR EFECTIVO', 'PRECIO', 'ACCIONES']
+    for campo in campos:
+        datos[campo] = pd.to_numeric(datos[campo].astype(str).str.replace(',', '', regex=False),
+                                     errors='raise')
+    claves = ['FECHA', 'EMISOR']
+    if (datos.empty or datos[claves + campos].isna().any().any()
+            or datos[campos].isin([float('inf'), -float('inf')]).any().any()
+            or (datos['ACCIONES'] % 1 != 0).any() or (datos['ACCIONES'] < 0).any()):
+        raise ValueError('Datos incompletos o inválidos. Se conserva el CSV anterior.')
+    datos['ACCIONES'] = datos['ACCIONES'].astype('int64')
+    # Sumar el efectivo publicado por cada operación, sin aplicar el precio
+    # representativo a todas las acciones. Decimal evita errores de suma binaria.
+    datos['_usd'] = datos['VALOR EFECTIVO'].map(lambda x: Decimal(str(x)))
+    grupos = datos.groupby(claves, sort=True)
+    indices = grupos['VALOR EFECTIVO'].idxmax()
+    diario = datos.loc[indices].set_index(claves).drop(columns='_usd')
+    diario['ACCIONES OPERACION'] = diario['ACCIONES']
+    diario['ACCIONES'] = grupos['ACCIONES'].sum()
+    diario['VALOR EFECTIVO DIARIO'] = grupos['_usd'].sum()
+    diario['OPERACIONES'] = grupos.size()
+    # PRECIO, VALOR EFECTIVO y PROCEDENCIA siguen siendo de la fila ganadora.
+    return diario.reset_index()
 
-# Unir todos los datos
-combined_df = pd.concat([df_2019_2024, df_2025, df_2026], ignore_index=True)
 
-# Guardar el DataFrame combinado como CSV
-combined_csv_path = 'data/acciones_combinadas.csv'
-combined_df.to_csv(combined_csv_path, index=False)
-
-print('Datos combinados correctamente.')
+if __name__ == '__main__':
+    operaciones = pd.concat([df_2019_2024, df_2025, df_2026], ignore_index=True)
+    combined_df = seleccionar_precio_diario(operaciones)
+    destino = Path('data/acciones_combinadas.csv')
+    temporal = destino.with_suffix('.tmp')
+    if destino.exists():
+        anterior = pd.read_csv(destino, usecols=['FECHA', 'EMISOR'], parse_dates=['FECHA'])
+        claves = ['FECHA', 'EMISOR']
+        faltantes = pd.MultiIndex.from_frame(anterior[claves]).difference(
+            pd.MultiIndex.from_frame(combined_df[claves]))
+        if len(faltantes):
+            raise ValueError(f'Faltan {len(faltantes)} registros diarios previos. Revisa los archivos de origen antes de reemplazar el CSV.')
+        respaldo = Path('respaldo_acciones')
+        respaldo.mkdir(exist_ok=True)
+        copy2(destino, respaldo / 'acciones_combinadas_anterior.csv')
+    combined_df.to_csv(temporal, index=False)
+    temporal.replace(destino)
+    print(f"Volumen consolidado: {combined_df['ACCIONES'].sum():,} acciones | Efectivo total: USD {combined_df['VALOR EFECTIVO DIARIO'].sum():,.2f}")
+    print(f'{len(operaciones)} operaciones | {len(combined_df)} precios diarios por mayor valor efectivo | Hasta {combined_df.FECHA.max():%d/%m/%Y}')

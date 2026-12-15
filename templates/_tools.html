@@ -1,0 +1,12 @@
+{% macro tools(items) %}
+<div class="tools">
+{% for i in items %}
+{% set path,title,desc,icon=[
+('/informacion-individual-por-empresa','Análisis por empresa','Consulta precios, volúmenes y estados financieros por emisor.','M3 20h18M5 16v-5m7 5V4m7 12V8'),
+('/renta-variable','Informe semanal','Revisa los últimos precios y la variación semanal de las acciones.','M5 3h10l4 4v14H5zM9 11h6M9 15h6M14 3v5h5'),
+('/calculadora-de-rendimientos','Calculadora de rendimientos','Simula el rendimiento de acciones con la calculadora de la BVQ.','M5 2h14v20H5zM8 6h8M9 11h.1M15 11h.1M9 16h.1M15 16h.1'),
+('/submenu_juntas_de_accionistas','Juntas de accionistas','Compara dividendos y rendimientos históricos por sector.','M10 3a9 9 0 1 0 11 11H10zM14 2v8h8a9 9 0 0 0-8-8'),
+('/junta_de_accionistas_2025','Resultados 2025','Dividendos, cuadros comparativos y evolución de los rendimientos.','M3 20h18M5 16v-5m7 5V4m7 12V8'),
+('/junta_de_accionistas_2024','Resultados 2024','Consulta los resultados y gráficos históricos de este período.','M3 20h18M5 16v-5m7 5V4m7 12V8')][i] %}
+<a class="tool" href="{{path}}"><span><svg viewBox="0 0 24 24"><path d="{{icon}}"/></svg><b>↗︎</b></span><strong>{{title}}</strong>{{desc}}</a>
+{% endfor %}</div>{% endmacro %}

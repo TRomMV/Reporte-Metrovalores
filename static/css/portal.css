@@ -1,0 +1,160 @@
+*{box-sizing:border-box}
+:root{--ink:#102e50;--teal:#007568;--line:#dbe4ed;--muted:#50657b}
+body.mv{margin:0;background:#f4f7fb;color:var(--ink);font:16px/1.52 "Segoe UI",Arial,sans-serif}
+a{color:inherit;text-decoration:none}button,input,select{font:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid #e79519;outline-offset:3px}
+.wrap,.container,main:has(>#dashboard),.mv:not(.home):not(.index) main:not(.nc){width:min(1160px,92%);margin-inline:auto}
+.container{width:100%}
+.bar{background:white;border-bottom:1px solid var(--line)}
+.top,#nav,.actions,.row,.tool span,#secciones{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.top{min-height:82px}
+.brand img{display:block;width:208px;max-width:100%}
+#nav{gap:28px;font-size:14px;font-weight:600;color:var(--muted)}
+#nav a{padding:27px 0 24px;border-bottom:3px solid transparent}
+#nav a:hover{color:#07549C;border-bottom-color:#A8C7E8}
+#nav a[aria-current="page"]{color:#102E50;border-bottom-color:#07549C;font-weight:700}
+#nav a{transition:color .2s ease,border-color .2s ease}
+#menu,.actions a,#zoom button{background:var(--ink);color:white;padding:11px 18px;border-radius:8px;font-size:14px;font-weight:600}
+#menu{display:none}
+.hero{color:white;background:radial-gradient(ellipse at 95% 20%,#124b66,transparent 60%),linear-gradient(115deg,#092344,#0b3555);border-bottom:4px solid #36c6ae}
+.split{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6%;padding-block:54px}
+small{color:var(--teal);font-size:12px;text-transform:uppercase;font-weight:700;letter-spacing:1.7px}
+.hero small{color:#79e6d4}
+h1,h2,h3,p{margin:0 0 16px}
+h1,h2,h3{line-height:1.17;letter-spacing:-.028em;text-wrap:balance}
+h1{font-size:clamp(26px,3vw,38px);margin:10px 0 24px}
+.hero h1{font-size:clamp(38px,4.3vw,62px);line-height:1.04;letter-spacing:-.04em;margin:16px 0}
+.hero p{color:#d3e1f0;font-size:18px;max-width:460px}
+.actions{justify-content:start;gap:12px;margin-top:26px}
+.actions a{background:transparent;border:1px solid #ffffff63;padding:13px 19px}
+.actions .cta{background:#66e2c9;color:#062c40;border-color:transparent}
+.actions b{margin-left:14px}
+.actions a:hover{background:#fff;color:var(--teal);box-shadow:0 0 0 1px var(--line)}
+.chart{display:block;background:#ffffff09;border:1px solid #ffffff38;border-radius:18px;padding:28px;color:#d0e3ef;font-size:14px}
+.chart strong{color:white;font-size:clamp(17px,1.6vw,23px);margin:14px 0}
+.chart svg{display:block;width:100%}.dates{padding-right:10%;font-size:13px}
+.access{padding:38px 0 24px}
+h2{font-size:clamp(21px,2vw,27px);margin-bottom:20px}
+.tools,.grid-empresas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:16px}
+.tool,.empresa-logo,.dashboard-section,.balances-section,main>section.dividendos-section,.contenido-central .dividendos-section,.mv main.nc,.contenedor-imagen{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 12px #1a3b6105}
+.tool{display:block;padding:22px;color:var(--muted);font-size:15px}
+.tool,.empresa-logo{transition:transform .2s,border-color .2s}
+.tool strong{display:block;color:var(--ink);font-size:18px;line-height:1.25;margin:20px 0 8px}
+.tool svg{width:44px;padding:10px;border-radius:12px;background:#e4f6f3;stroke:var(--teal);stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.tool:nth-child(even) svg{background:#eaf1fe;stroke:#205998}
+.tool b{font-size:21px;font-weight:400}
+.tool:hover,.empresa-logo:hover{transform:translateY(-3px);border-color:#56afa9}
+.legal{margin:36px 0 0;border-top:1px solid var(--line);padding-top:22px;font-size:13px;color:var(--muted);line-height:1.65}
+.mv-footer{background:#fff;border-top:1px solid #dbe4ed;padding:30px 0 34px;color:#496078;font-size:14px;line-height:1.75}
+.mv-footer-grid{display:grid;grid-template-columns:1.2fr 1fr auto;align-items:center;gap:28px}
+.mv-office img{display:block;width:180px;max-width:100%;height:auto;margin-bottom:12px}
+.mv-office address{font-style:normal}
+.mv-footer h2{font-size:15px;color:var(--ink);letter-spacing:0;margin:0 0 12px}
+.mv-tel,.mv-social{display:flex;gap:10px;flex-wrap:wrap}
+.mv-tel span{white-space:nowrap}
+.mv-tel span+span:before{content:"·";margin-right:10px}
+.mv-social a{display:grid;place-items:center;width:40px;height:40px;border:1px solid #d5e1ed;border-radius:10px;color:#164774}
+.mv-social a:is(:hover,:focus-visible){background:#edf5ff;border-color:#95b4d6}
+.mv-social svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9}
+@media(max-width:940px){
+ .mv-footer-grid{grid-template-columns:1fr 1fr;gap:24px}
+ .mv-footer nav{grid-column:1/-1;display:flex;align-items:center;gap:18px}
+ .mv-footer nav h2{margin:0}
+}
+@media(max-width:680px){
+ .mv-footer-grid{grid-template-columns:1fr;gap:20px}
+ .mv-footer{padding:24px 0;font-size:13px}
+ .mv-footer h2{margin-bottom:6px}
+ .mv-tel{gap:7px}.mv-tel span+span:before{margin-right:7px}
+}
+.mv:not(.home):not(.index) main:not(.nc){padding:38px 0 60px;min-height:62vh}
+#buscar{width:min(450px,100%);padding:14px 18px;border:1px solid #bdcfe0;border-radius:10px}
+.seccion-empresas{margin:32px 0}
+.empresa-logo{display:flex;align-items:center;justify-content:center;min-height:126px;padding:20px}
+.empresa-logo img{width:100%;height:80px;object-fit:contain}
+[hidden]{display:none!important}
+.back,#secciones a{color:var(--teal);font-weight:600;font-size:15px}
+#secciones{justify-content:start;flex-wrap:wrap;margin-bottom:22px;gap:10px}
+#secciones a{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 13px}
+.dashboard-section,.balances-section,.dividendos-section,.contenedor-imagen{padding:clamp(16px,3vw,36px);margin:0 auto 22px;scroll-margin-top:18px;background:white;border-radius:16px;max-width:100%}
+.card+.card,.balances-section h2:not(:first-child),.dividendos-section h2:not(:first-child){margin-top:32px}
+.logo,.logo-pequeño{max-height:70px;max-width:200px;object-fit:contain;margin-bottom:16px}
+.parrafo-justificado,.dividendos-resumen{line-height:1.75;color:var(--muted);text-align:left;max-width:920px}
+.cotizaciones-lista{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-size:14px}
+th,tr:nth-child(even){background:#f2f7fb}
+main img:not(.logo,.logo-pequeño,.empresa-logo img){max-width:100%!important;height:auto!important;cursor:zoom-in}
+.fila-indicadores{display:flex;justify-content:center;gap:12px;margin-bottom:12px}
+.fila-indicadores img{width:44%!important;object-fit:contain}
+.dividendos-imagen,.dividendos-resumen{max-width:100%}
+.contenedor-imagen{text-align:center}.contenedor-imagen img{width:min(820px,100%)}
+#zoom{width:96vw;max-width:96vw;max-height:92vh;border:0;border-radius:10px;padding:12px}
+#zoom::backdrop{background:#081a32cb}#zoom img{display:block;width:max(100%,1050px)}
+#zoom button{position:sticky;top:0;left:0;border:none;margin-bottom:10px}
+.mv .nc h1{color:var(--ink)}
+.mv .nc-tabs a{border-radius:9px}
+.mv .nc-tabs a[aria-current],.mv .nc-controls button{background:#103b65}
+.mv .nc-result{background:#e8faf5;border-color:var(--teal);color:#005d52;border-radius:10px}
+.mv .nc-result strong{font-size:1.65rem}
+.mv .nc-note a{text-decoration:underline;color:#075586}
+.mv .nc input,.mv .nc select{font-size:16px}
+@media(max-width:950px){
+#menu{display:block;border:0;margin-left:auto} .top{flex-wrap:wrap;padding:14px 0;gap:8px;min-height:68px}
+#nav{display:none;width:100%;order:4;gap:0;align-items:stretch}#nav.open{display:grid}#nav a{padding:12px}
+.tools{grid-template-columns:1fr 1fr}.split{grid-template-columns:1fr;gap:30px;padding:32px 0}
+.hero h1 br{display:none}.hero h1 br:after{content:' '}.hero p{max-width:none}
+.chart{max-width:600px;width:100%}
+}
+@media(max-width:650px){
+.brand img{width:155px}
+.tools{grid-template-columns:1fr}.hero h1 br{display:block}
+.chart{padding:17px}.chart strong{font-size:16px}.chart .row{gap:4px}.chart small{font-size:10px}
+.hero p{font-size:16px}.actions a{font-size:13px;padding:12px 10px}.actions b{margin:0}
+.grid-empresas{grid-template-columns:1fr 1fr;gap:10px}.empresa-logo{padding:10px;min-height:94px}
+.cotizaciones{display:block!important}.cotizaciones-lista{margin:0 0 20px!important}
+.cotizaciones-lista td,.cotizaciones-lista th{padding:8px 5px;font-size:12px}
+.fila-indicadores{display:block}.fila-indicadores img{width:100%!important}
+#calculator{width:100%!important}.mv .nc-controls button{min-height:46px}
+h1{overflow-wrap:anywhere}.dividendos-section h2{font-size:19px}
+}
+.nc small{letter-spacing:normal;text-transform:none;color:var(--muted);font-weight:400;font-size:14px}
+@media(max-width:450px){.mv .nc{padding:18px}.chart .row strong{font-size:15px}.actions b{display:none}}
+
+/* 03 · Herramientas y navegación interna */
+.tool svg, .tool:nth-child(even) svg {
+    background: #EAF3FC;
+    stroke: #07549C;
+}
+
+.page > small, .container > small, .back, #secciones a, .tool b {
+    color: #07549C;
+}
+
+.tool:hover, .empresa-logo:hover, #secciones a:hover {
+    border-color: #07549C;
+}
+
+#secciones a:hover, #secciones a:focus-visible {
+    background: #EAF3FC;
+}
+
+.back:hover {
+    text-decoration: underline;
+}
+
+/* 04 · Portada institucional */
+.hero {
+    background: linear-gradient(115deg, #0A2140, #123B67);
+    border-bottom: none;
+}
+.hero small { color: #B8D4F2; }
+.hero .cta { background: white; color: #102E50; }
+.hero .actions a:hover {
+    background: #EAF3FC;
+    color: #102E50;
+    box-shadow: none;
+}
+.hero .chart polyline { stroke: #92C5FF; }
+.hero .chart circle { fill: #E0EFFF; }
+.hero #grad stop { stop-color: #76B5FF; }

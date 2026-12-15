@@ -1,133 +1,20 @@
 {% extends "base.html" %}
 
-{% block title %}{{ emisor }} - Metrovalores{% endblock %}
+{% block title %}{{ company }} - Metrovalores{% endblock %}
 
-{% block extra_css %}
-<style>
-    .cotizaciones table {
-        width: 100%;
-        font-size: 1.2em;
-        margin: 0 auto;
-        text-align: center;
-        border-collapse: collapse;
-    }
 
-    .cotizaciones th, .cotizaciones td {
-        border: 1px solid #ddd;
-        padding: 8px;
-    }
-
-    .cotizaciones th {
-        background-color: #f2f2f2;
-        color: black;
-    }
-
-    /* Ajuste de la sección de Dividendos */
-    .dividendos-section {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        width: 100%;
-    }
-
-    .dividendos-content {
-        display: flex;
-        flex-direction: row;
-        align-items: flex-start;
-        width: 100%;
-    }
-
-    .parrafo-justificado {
-        text-align: justify;
-        text-indent: 2em;
-        margin-bottom: 1em;
-    }
-
-    .card h2, .dividendos-section h2 {
-        text-align: center;
-    }
-
-    /* Optimización estricta para dispositivos móviles */
-    @media screen and (max-width: 768px) {
-        #grafico .plotly-graph-div {
-            height: 420px !important;
-        }
-
-        /* Contenedor principal de cotizaciones en columna y centrado */
-        .cotizaciones {
-            display: flex !important;
-            flex-direction: column !important;
-            align-items: center !important;
-            width: 100% !important;
-        }
-
-        .cotizaciones-lista {
-            width: 100% !important;
-            margin: 0 0 25px 0 !important;
-            display: flex !important;
-            flex-direction: column !important;
-            align-items: center !important;
-        }
-
-        /* Forzar tablas limpias y centradas, eliminando textos parásitos de plantillas externas */
-        .cotizaciones table {
-            width: 100% !important;
-            max-width: 100% !important;
-            margin: 0 auto !important;
-            display: table !important;
-            font-size: 0.95em !important;
-        }
-
-        .cotizaciones thead, 
-        .cotizaciones tbody, 
-        .cotizaciones tr, 
-        .cotizaciones th, 
-        .cotizaciones td {
-            display: table-row !important; /* Por defecto se reajusta abajo a cell */
-        }
-
-        .cotizaciones thead {
-            display: table-header-group !important;
-        }
-
-        .cotizaciones tbody {
-            display: table-row-group !important;
-        }
-
-        .cotizaciones tr {
-            display: table-row !important;
-            width: 100% !important;
-        }
-
-        .cotizaciones th, 
-        .cotizaciones td {
-            display: table-cell !important;
-            width: 33.33% !important; /* Distribución equitativa para Año, Fecha y Valor */
-            padding: 8px 4px !important;
-            text-align: center !important;
-        }
-
-        /* ANULACIÓN TOTAL y radical de pseudo-elementos inyectados por CSS externo (DESDE / HASTA / PROMEDIO) */
-        .cotizaciones td::before, 
-        .cotizaciones th::before {
-            content: none !important;
-            display: none !important;
-        }
-    }
-</style>
-{% endblock %}
 
 {% block content %}
     <main>
         <div class="container">
-            <section id="dashboard">
+            <a class="back" href="/informacion-individual-por-empresa">← Empresas</a><h1>{{company}}</h1><nav id="secciones"></nav><section id="dashboard">
                 <!-- Precio y Volumen + Perfil -->
                 <div class="dashboard-section">
                     <div class="card">
                         {% if profile.Nombre in ["BOLSA DE VALORES DE GUAYAQUIL", "BRIKAPITAL SA", "SAN CARLOS SOC. AGR. IND.", "BEVERAGE BRAND PATENTS SA"] %}
-                            <img src="/static/img/Logos_nombres/{{ profile.Nombre }}.png" alt="Logo de {{ profile.Nombre }}" class="logo-pequeño">
+                            <img src="/static/img/Logos_nombres/{{ "BANCO_DEL_AUSTRO" if company=="BANCO DEL AUSTRO" else profile.Nombre }}.png" alt="Logo de {{ profile.Nombre }}" class="logo-pequeño">
                         {% else %}
-                            <img src="/static/img/Logos_nombres/{{ profile.Nombre }}.png" alt="Logo de {{ profile.Nombre }}" class="logo">
+                            <img src="/static/img/Logos_nombres/{{ "BANCO_DEL_AUSTRO" if company=="BANCO DEL AUSTRO" else profile.Nombre }}.png" alt="Logo de {{ profile.Nombre }}" class="logo">
                         {% endif %}
                         <h3 class="subtitulo">Evolución del precio y volumen de acciones</h3>
                         <div id="grafico">
@@ -200,7 +87,7 @@
                     <div class="dividendos-content" style="display: flex; flex-direction: column; align-items: center; text-align: center;">
                         <div class="dividendos-imagen" style="margin-bottom: 20px;">
                             <img 
-                                src="{{ url_for('static', filename='img/juntas_2024/' + profile.Nombre + '.jpg') }}"
+                                src="{{ url_for('static', filename='img/juntas_2024/' + profile.Nombre + ('.JPG' if profile.Nombre=='BRIKAPITAL SA' else '.jpg')) }}"
                                 alt="Junta de Dividendos {{ profile.Nombre }}" 
                                 class="imagen-dividendo" 
                                 style="max-width: 100%; height: auto;">
@@ -264,11 +151,11 @@
                 ] %}
                 <div class="dashboard-section" style="background-color: white; padding-bottom: 35px; text-align: center;">
                     <h2 style="font-size: 1.5em; margin-bottom: 10px;">
-                        INFORMACIÓN COMPARATIVA DEL PRIMER SEMESTRE - 2024 Y 2025
+                        Información comparativa · 2024 y 2025
                     </h2>
                     <img 
                         src="{{ url_for('static', filename='img/juntas_2024/SEMESTRAL/' + profile.Nombre + '.jpg') }}"
-                        alt="INFORMACIÓN COMPARATIVA DEL PRIMER SEMESTRE - 2024 Y 2025 {{ profile.Nombre }}"
+                        alt="Información comparativa · 2024 y 2025 {{ profile.Nombre }}"
                         class="imagen-dividendo"
                         style="width: 100%; max-width: 1200px; height: auto;">
                 </div>
