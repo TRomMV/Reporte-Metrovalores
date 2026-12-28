@@ -37,6 +37,11 @@ except Exception as e:
 # Limpiar los datos
 def clean_data(df):
     df.columns = df.columns.str.strip().str.upper()  # Asegurarse de que las columnas estén en mayúsculas
+        # Unificar las denominaciones de Conclina utilizadas por la BVQ
+    df['EMISOR'] = df['EMISOR'].replace({
+        'CONCLINA C A CIA CONJU CLINICO NACIONAL':
+            'CONCLINA C A  CIA CONJU CLINICO NACIONAL'
+    })
     df['FECHA'] = pd.to_datetime(df['FECHA'], errors='coerce')
     df = df.dropna(subset=['FECHA'])
     df['PRECIO'] = df['PRECIO'].apply(lambda x: str(x).replace(',', '')).astype(float, errors='ignore')

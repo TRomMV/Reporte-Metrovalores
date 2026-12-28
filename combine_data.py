@@ -28,6 +28,13 @@ df_2026 = df_2026.loc[:, ~df_2026.columns.str.contains('^Unnamed')]
 # Limpiar los datos
 def clean_data(df, date_column):
     df.columns = df.columns.str.strip().str.upper()  # Asegurarse de que las columnas estén en mayúsculas
+        # Unificar denominaciones históricas de Conclina
+    df['EMISOR'] = df['EMISOR'].replace({
+        'CONCLINA C A  CONJU CLINICO NACIONAL':
+            'CONCLINA C A  CIA CONJU CLINICO NACIONAL',
+        'CONCLINA C A CIA CONJU CLINICO NACIONAL':
+            'CONCLINA C A  CIA CONJU CLINICO NACIONAL'
+    })
     df[date_column] = pd.to_datetime(df[date_column], errors='coerce')
     df = df.dropna(subset=[date_column]).copy()
     df['PRECIO'] = df['PRECIO'].apply(lambda x: str(x).replace(',', '')).astype(float, errors='ignore')
@@ -115,6 +122,14 @@ if __name__ == '__main__':
     temporal = destino.with_suffix('.tmp')
     if destino.exists():
         anterior = pd.read_csv(destino, usecols=['FECHA', 'EMISOR'], parse_dates=['FECHA'])
+                # Reconocer las denominaciones históricas de Conclina
+        # antes de comprobar la integridad del consolidado
+        anterior['EMISOR'] = anterior['EMISOR'].replace({
+            'CONCLINA C A  CONJU CLINICO NACIONAL':
+                'CONCLINA C A  CIA CONJU CLINICO NACIONAL',
+            'CONCLINA C A CIA CONJU CLINICO NACIONAL':
+                'CONCLINA C A  CIA CONJU CLINICO NACIONAL'
+        })
         claves = ['FECHA', 'EMISOR']
         faltantes = pd.MultiIndex.from_frame(anterior[claves]).difference(
             pd.MultiIndex.from_frame(combined_df[claves]))
